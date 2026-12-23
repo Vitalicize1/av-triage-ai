@@ -1,22 +1,27 @@
 {
   "001": {
     "verdict": "Real failure",
-    "note": "The best same-class IoU is below 0.5 for a fully visible, mostly in-frame person."
+    "suspected_cause": "low_light",
+    "note": "Night scene with no same-class overlap at IoU 0.5."
   },
   "002": {
-    "verdict": "Eval artifact",
-    "note": "The best IoU is above 0.5 but the optimal assignment left this box unmatched; inspect the overlapping predictions before escalating."
+    "verdict": "Real failure",
+    "suspected_cause": "low_light",
+    "note": "Night scene with best same-class IoU below 0.5."
   },
   "003": {
-    "verdict": "Eval artifact",
-    "note": "The best IoU is above 0.5 but the optimal assignment left this box unmatched; inspect the overlapping predictions before escalating."
+    "verdict": "Real failure",
+    "suspected_cause": "other",
+    "note": "Day scene with best same-class IoU below 0.5."
   },
   "004": {
     "verdict": "Real failure",
-    "note": "The best same-class IoU is below 0.5 for a fully visible, mostly in-frame person."
+    "suspected_cause": "other",
+    "note": "Day scene with no same-class overlap at IoU 0.5."
   },
   "005": {
     "verdict": "Real failure",
-    "note": "The best same-class IoU is below 0.5 for a fully visible, mostly in-frame person."
+    "suspected_cause": "other",
+    "note": "Day scene with best same-class IoU below 0.5."
   }
 }

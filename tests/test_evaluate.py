@@ -1,4 +1,16 @@
-from src.evaluate import iou, match_predictions
+import numpy as np
+from scipy.optimize import linear_sum_assignment
+
+from src.evaluate import iou, match_predictions, optimal_iou_pairs
+
+
+def test_threshold_first_matching_beats_raw_total_iou():
+    matrix = np.array([[0.99, 0.51], [0.50, 0.49]])
+    old_rows, old_cols = linear_sum_assignment(1.0 - matrix)
+    old_valid = sum(matrix[row, col] >= 0.5 for row, col in zip(old_rows, old_cols))
+    new_pairs = optimal_iou_pairs(matrix, threshold=0.5)
+    assert old_valid == 1
+    assert len(new_pairs) == 2
 
 
 def test_optimal_iou_matching_recovers_overlapping_ground_truth_boxes():

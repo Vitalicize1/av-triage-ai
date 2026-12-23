@@ -34,6 +34,7 @@ GT_COLUMNS = [
 MATCH_COLUMNS = GT_COLUMNS + ["matched", "best_iou", "pred_confidence"]
 FP_COLUMNS = ["image", "pred_class", "confidence", "x1", "y1", "x2", "y2", "box_area"]
 PREVIOUS_GREEDY_RECALL = 0.3260495948931991
+TICKET001_SOURCE_IMAGE = "samples/CAM_FRONT/n015-2018-11-21-19-38-26+0800__CAM_FRONT__1542800989912460.jpg"
 
 
 def iou(box_a, box_b) -> float:
@@ -49,6 +50,19 @@ def iou(box_a, box_b) -> float:
     return intersection / union if union else 0.0
 
 
+def optimal_iou_pairs(iou_matrix: np.ndarray, threshold: float = 0.5) -> list[tuple[int, int, float]]:
+    """Maximize valid-pair count first, then total IoU among valid pairs."""
+    if iou_matrix.size == 0:
+        return []
+    cost = np.where(iou_matrix >= threshold, 1.0 - iou_matrix, 1e6)
+    rows, cols = linear_sum_assignment(cost)
+    return [
+        (int(row), int(col), float(iou_matrix[row, col]))
+        for row, col in zip(rows, cols)
+        if iou_matrix[row, col] >= threshold
+    ]
+
+
 def match_predictions(gt_boxes, predictions, threshold: float = 0.5):
     """Optimally match same-class predictions to GT boxes by maximum total IoU."""
     matches = [{"matched": False, "best_iou": 0.0, "pred_confidence": None} for _ in gt_boxes]
@@ -62,18 +76,15 @@ def match_predictions(gt_boxes, predictions, threshold: float = 0.5):
         matrix = np.array(
             [[iou(predictions[p]["box"], gt_boxes[g]["box"]) for g in gt_indices] for p in pred_indices]
         )
-        pred_order, gt_order = linear_sum_assignment(1.0 - matrix)
-        for pred_position, gt_position in zip(pred_order, gt_order):
+        for pred_position, gt_position, score in optimal_iou_pairs(matrix, threshold):
             pred_index = pred_indices[pred_position]
             gt_index = gt_indices[gt_position]
-            score = float(matrix[pred_position, gt_position])
             matches[gt_index]["best_iou"] = score
-            if score >= threshold:
-                matches[gt_index].update(
-                    matched=True,
-                    pred_confidence=predictions[pred_index]["confidence"],
-                )
-                accepted_predictions.add(pred_index)
+            matches[gt_index].update(
+                matched=True,
+                pred_confidence=predictions[pred_index]["confidence"],
+            )
+            accepted_predictions.add(pred_index)
 
     for gt_index, gt in enumerate(gt_boxes):
         if matches[gt_index]["matched"]:
@@ -135,16 +146,43 @@ def class_agnostic_stats(matches: pd.DataFrame, predictions_by_image: dict) -> t
     return len(vehicle_gt), agnostic_matched, int(vehicle_gt["matched"].sum()), wrong_label
 
 
+def select_worst_misses(gt_df: pd.DataFrame, limit: int = 10) -> pd.DataFrame:
+    """Choose diverse close misses: one per scene, with night and class coverage."""
+    candidates = gt_df[
+        (~gt_df["matched"])
+        & (gt_df["visibility"] == "v80-100")
+        & (gt_df["in_frame_ratio"] >= 0.7)
+    ].sort_values("distance_m")
+    selected = []
+    used_scenes = set()
+
+    def add_first(frame: pd.DataFrame) -> None:
+        if len(selected) >= limit:
+            return
+        for _, row in frame.iterrows():
+            if row["scene"] not in used_scenes:
+                selected.append(row)
+                used_scenes.add(row["scene"])
+                return
+
+    add_first(candidates[candidates["image"] == TICKET001_SOURCE_IMAGE])
+    add_first(candidates[candidates["is_night"]])
+    for class_name in candidates["gt_class"].drop_duplicates():
+        add_first(candidates[candidates["gt_class"] == class_name])
+    for _, row in candidates.iterrows():
+        if len(selected) >= limit:
+            break
+        if row["scene"] not in used_scenes:
+            selected.append(row)
+            used_scenes.add(row["scene"])
+    return pd.DataFrame(selected).reset_index(drop=True)
+
+
 def draw_worst_misses(gt_df: pd.DataFrame, predictions_by_image: dict, limit: int = 10) -> pd.DataFrame:
     """Reload only the selected miss images and draw GT red / predictions green."""
     WORST_DIR.mkdir(parents=True, exist_ok=True)
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
-    missed = gt_df[
-        (~gt_df["matched"])
-        & (gt_df["visibility"] == "v80-100")
-        & (gt_df["in_frame_ratio"] >= 0.7)
-    ]
-    selected = missed.sort_values("distance_m").head(limit).reset_index(drop=True)
+    selected = select_worst_misses(gt_df, limit)
     for index, row in selected.iterrows():
         image = cv2.imread(str(DATAROOT / row["image"]))
         if image is None:
