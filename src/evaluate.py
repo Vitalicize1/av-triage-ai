@@ -11,6 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from scipy.optimize import linear_sum_assignment
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,6 +33,7 @@ GT_COLUMNS = [
 ]
 MATCH_COLUMNS = GT_COLUMNS + ["matched", "best_iou", "pred_confidence"]
 FP_COLUMNS = ["image", "pred_class", "confidence", "x1", "y1", "x2", "y2", "box_area"]
+PREVIOUS_GREEDY_RECALL = 0.3260495948931991
 
 
 def iou(box_a, box_b) -> float:
@@ -48,27 +50,30 @@ def iou(box_a, box_b) -> float:
 
 
 def match_predictions(gt_boxes, predictions, threshold: float = 0.5):
-    """Greedily match highest-confidence predictions to same-class GT boxes."""
+    """Optimally match same-class predictions to GT boxes by maximum total IoU."""
     matches = [{"matched": False, "best_iou": 0.0, "pred_confidence": None} for _ in gt_boxes]
-    used_gt = set()
     unmatched_predictions = []
-    for pred_index in sorted(range(len(predictions)), key=lambda i: predictions[i]["confidence"], reverse=True):
-        prediction = predictions[pred_index]
-        candidates = [
-            (iou(prediction["box"], gt["box"]), gt_index)
-            for gt_index, gt in enumerate(gt_boxes)
-            if gt_index not in used_gt and gt["class_name"] == prediction["class_name"]
-        ]
-        best_iou, gt_index = max(candidates, default=(0.0, None))
-        if gt_index is not None and best_iou >= threshold:
-            used_gt.add(gt_index)
-            matches[gt_index].update(
-                matched=True,
-                best_iou=best_iou,
-                pred_confidence=prediction["confidence"],
-            )
+    accepted_predictions = set()
+    for class_name in sorted({gt["class_name"] for gt in gt_boxes} | {p["class_name"] for p in predictions}):
+        gt_indices = [i for i, gt in enumerate(gt_boxes) if gt["class_name"] == class_name]
+        pred_indices = [i for i, pred in enumerate(predictions) if pred["class_name"] == class_name]
+        if not gt_indices or not pred_indices:
             continue
-        unmatched_predictions.append(prediction)
+        matrix = np.array(
+            [[iou(predictions[p]["box"], gt_boxes[g]["box"]) for g in gt_indices] for p in pred_indices]
+        )
+        pred_order, gt_order = linear_sum_assignment(1.0 - matrix)
+        for pred_position, gt_position in zip(pred_order, gt_order):
+            pred_index = pred_indices[pred_position]
+            gt_index = gt_indices[gt_position]
+            score = float(matrix[pred_position, gt_position])
+            matches[gt_index]["best_iou"] = score
+            if score >= threshold:
+                matches[gt_index].update(
+                    matched=True,
+                    pred_confidence=predictions[pred_index]["confidence"],
+                )
+                accepted_predictions.add(pred_index)
 
     for gt_index, gt in enumerate(gt_boxes):
         if matches[gt_index]["matched"]:
@@ -79,6 +84,9 @@ def match_predictions(gt_boxes, predictions, threshold: float = 0.5):
             if prediction["class_name"] == gt["class_name"]
         ]
         matches[gt_index]["best_iou"] = max(same_class, default=0.0)
+    unmatched_predictions.extend(
+        prediction for index, prediction in enumerate(predictions) if index not in accepted_predictions
+    )
     return matches, unmatched_predictions
 
 
@@ -223,8 +231,16 @@ def save_charts(matches: pd.DataFrame) -> None:
     plt.close()
 
 
-def write_results_doc(report: str, worst_rows: pd.DataFrame) -> None:
-    lines = ["# Evaluation results", "", "```text", report, "```", "", "## Five closest fully visible, in-frame misses", ""]
+def write_results_doc(report: str, worst_rows: pd.DataFrame, current_recall: float) -> None:
+    delta = current_recall - PREVIOUS_GREEDY_RECALL
+    lines = [
+        "# Evaluation results", "", "```text", report, "```", "",
+        "## Matching change", "",
+        f"Optimal per-class IoU matching changed overall recall from {PREVIOUS_GREEDY_RECALL:.3f} "
+        f"under the previous greedy matcher to {current_recall:.3f} ({delta:+.3f}).",
+        "",
+        "## Five closest fully visible, in-frame misses", "",
+    ]
     for index, row in worst_rows.head(5).iterrows():
         lines.append(
             f"- `worst_miss_{index + 1:02d}.jpg`: image `{row['image']}`, scene `{row['scene']}`, "
@@ -328,9 +344,9 @@ def evaluate(model_path: Path = ROOT / "yolov8n.pt") -> None:
     print(report)
     save_charts(matches)
     worst_rows = draw_worst_misses(matches, predictions_by_image)
-    write_results_doc(report, worst_rows)
     matched = int(matches["matched"].sum())
     total_predictions = matched + len(false_positives)
+    write_results_doc(report, worst_rows, matched / len(matches) if len(matches) else 0.0)
     write_results_json(matches, matched / total_predictions if total_predictions else 0.0)
     write_triage_cases(worst_rows)
     print(f"\nWrote {len(matches)} GT rows to {MATCHES_CSV}")

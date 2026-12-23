@@ -16,7 +16,7 @@ python app.py
 
 Then open [http://127.0.0.1:5000](http://127.0.0.1:5000). The Flask app loads YOLOv8n once at startup and provides the Try it detector, evaluation results, triage queue, and JSON API.
 
-The JSON API can be tried at `GET /api/detect?example=worst_miss_01.jpg&threshold=0.25`.
+The JSON API can be tried at `GET /api/detect?example=london_bus.jpg&threshold=0.25`.
 
 ## Batch triage workflow
 

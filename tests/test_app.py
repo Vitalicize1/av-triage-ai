@@ -17,7 +17,7 @@ def test_results_page_loads():
 
 def test_api_detect_example_returns_detection():
     app.config.update(TESTING=True)
-    response = app.test_client().get("/api/detect?example=worst_miss_01.jpg")
+    response = app.test_client().get("/api/detect?example=london_bus.jpg")
     assert response.status_code == 200
     payload = response.get_json()
     assert len(payload["detections"]) > 0

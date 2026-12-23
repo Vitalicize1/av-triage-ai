@@ -14,8 +14,8 @@ Recall by class:
 
 Recall by distance bucket:
   0-20m: 0.509 (439/862)
-  20-40m: 0.347 (533/1534)
-  40m+: 0.212 (356/1677)
+  20-40m: 0.346 (531/1534)
+  40m+: 0.213 (358/1677)
 
 Recall by night/day:
   day: 0.349 (1095/3136)
@@ -27,9 +27,9 @@ Recall by rain/dry:
 
 Recall by visibility:
   v0-40: 0.082 (89/1089)
-  v40-60: 0.215 (100/465)
+  v40-60: 0.213 (99/465)
   v60-80: 0.267 (129/483)
-  v80-100: 0.496 (1010/2036)
+  v80-100: 0.497 (1011/2036)
 
 Recall by in-frame ratio:
   <0.5: 0.271 (93/343)
@@ -43,10 +43,14 @@ GT boxes with any corner behind z <= 0.1 before depth check: 0
 GT boxes dropped by min_box_area: 0
 ```
 
+## Matching change
+
+Optimal per-class IoU matching changed overall recall from 0.326 under the previous greedy matcher to 0.326 (+0.000).
+
 ## Five closest fully visible, in-frame misses
 
-- `worst_miss_01.jpg`: image `samples/CAM_FRONT/n008-2018-08-28-16-43-51-0400__CAM_FRONT__1535489310362404.jpg`, scene `scene-0553`, class `person`, distance `6.413 m`, visibility `v80-100`, best IoU `0.605`.
-- `worst_miss_02.jpg`: image `samples/CAM_FRONT/n008-2018-08-28-16-43-51-0400__CAM_FRONT__1535489309862404.jpg`, scene `scene-0553`, class `person`, distance `6.543 m`, visibility `v80-100`, best IoU `0.448`.
-- `worst_miss_03.jpg`: image `samples/CAM_FRONT/n008-2018-08-28-16-43-51-0400__CAM_FRONT__1535489312362404.jpg`, scene `scene-0553`, class `person`, distance `6.601 m`, visibility `v80-100`, best IoU `0.718`.
-- `worst_miss_04.jpg`: image `samples/CAM_FRONT/n008-2018-08-28-16-43-51-0400__CAM_FRONT__1535489312862404.jpg`, scene `scene-0553`, class `person`, distance `6.624 m`, visibility `v80-100`, best IoU `0.619`.
-- `worst_miss_05.jpg`: image `samples/CAM_FRONT/n008-2018-08-28-16-43-51-0400__CAM_FRONT__1535489304912404.jpg`, scene `scene-0553`, class `person`, distance `6.663 m`, visibility `v80-100`, best IoU `0.446`.
+- `worst_miss_01.jpg`: image `samples/CAM_FRONT/n008-2018-08-28-16-43-51-0400__CAM_FRONT__1535489309862404.jpg`, scene `scene-0553`, class `person`, distance `6.543 m`, visibility `v80-100`, best IoU `0.448`.
+- `worst_miss_02.jpg`: image `samples/CAM_FRONT/n008-2018-08-28-16-43-51-0400__CAM_FRONT__1535489312362404.jpg`, scene `scene-0553`, class `person`, distance `6.601 m`, visibility `v80-100`, best IoU `0.718`.
+- `worst_miss_03.jpg`: image `samples/CAM_FRONT/n008-2018-08-28-16-43-51-0400__CAM_FRONT__1535489312862404.jpg`, scene `scene-0553`, class `person`, distance `6.624 m`, visibility `v80-100`, best IoU `0.619`.
+- `worst_miss_04.jpg`: image `samples/CAM_FRONT/n008-2018-08-28-16-43-51-0400__CAM_FRONT__1535489304912404.jpg`, scene `scene-0553`, class `person`, distance `6.663 m`, visibility `v80-100`, best IoU `0.446`.
+- `worst_miss_05.jpg`: image `samples/CAM_FRONT/n008-2018-08-28-16-43-51-0400__CAM_FRONT__1535489309362404.jpg`, scene `scene-0553`, class `person`, distance `6.724 m`, visibility `v80-100`, best IoU `0.395`.

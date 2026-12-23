@@ -14,6 +14,7 @@ from werkzeug.utils import secure_filename
 ROOT = Path(__file__).resolve().parent
 DOCS_DIR = ROOT / "docs"
 STATIC_DIR = ROOT / "static"
+EXAMPLES_DIR = STATIC_DIR / "examples"
 UPLOAD_DIR = STATIC_DIR / "uploads"
 GENERATED_DIR = STATIC_DIR / "generated"
 MODEL_PATH = ROOT / "yolov8n.pt"
@@ -50,17 +51,17 @@ def threshold_value(value: str | None) -> float:
 
 def example_paths() -> list[dict]:
     return [
-        {"name": f"Example {index}", "filename": f"worst_miss_{index:02d}.jpg"}
-        for index in range(1, 4)
-        if (DOCS_DIR / f"worst_miss_{index:02d}.jpg").exists()
+        {"name": filename.replace("_", " ").replace(".jpg", "").title(), "filename": filename}
+        for filename in ("london_bus.jpg", "city_bus.jpg", "cyclist.jpg")
+        if (EXAMPLES_DIR / filename).exists()
     ]
 
 
 def resolve_example(filename: str | None) -> Path | None:
     if not filename or Path(filename).name != filename:
         return None
-    path = DOCS_DIR / filename
-    return path if path.name.startswith("worst_miss_") and path.exists() else None
+    path = EXAMPLES_DIR / filename
+    return path if path.exists() else None
 
 
 def run_detection(image_path: Path, confidence: float) -> tuple[list[dict], str]:
@@ -205,5 +206,5 @@ def docs_asset(filename):
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=False)
+    app.run(host=os.environ.get("FLASK_HOST", "127.0.0.1"), port=5000, debug=False)
 

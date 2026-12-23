@@ -6,8 +6,8 @@
     "precision": 0.5711827956989247
   },
   "fully_visible": {
-    "recall": 0.5095291479820628,
-    "matched": 909,
+    "recall": 0.5100896860986547,
+    "matched": 910,
     "total": 1784
   },
   "night": {
