@@ -1,0 +1,22 @@
+{
+  "001": {
+    "verdict": "Eval artifact",
+    "note": "The best IoU is above 0.5 but the greedy same-class matcher did not accept this box; inspect the overlapping predictions before escalating."
+  },
+  "002": {
+    "verdict": "Real failure",
+    "note": "The best same-class IoU is below 0.5 for a fully visible, mostly in-frame person."
+  },
+  "003": {
+    "verdict": "Eval artifact",
+    "note": "The best IoU is above 0.5 but the greedy same-class matcher did not accept this box; inspect the overlapping predictions before escalating."
+  },
+  "004": {
+    "verdict": "Eval artifact",
+    "note": "The best IoU is above 0.5 but the greedy same-class matcher did not accept this box; inspect the overlapping predictions before escalating."
+  },
+  "005": {
+    "verdict": "Real failure",
+    "note": "The best same-class IoU is below 0.5 for a fully visible, mostly in-frame person."
+  }
+}

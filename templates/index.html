@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Try it · av-triage-ai{% endblock %}
+{% block content %}
+<section class="hero"><p class="eyebrow">Object detector triage</p><h1>See what YOLO finds in a street photo.</h1><p>Upload a JPG or PNG, or try one of the example scenes. Lower the threshold to surface shaky detections that need review.</p></section>
+{% if error %}<div class="alert">{{ error }}</div>{% endif %}
+<section class="panel">
+  <form action="{{ url_for('detect') }}" method="post" enctype="multipart/form-data" class="detect-form">
+    <label for="image">Street photo <span>JPG/PNG, up to 10 MB</span></label>
+    <input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+    <label for="threshold">Confidence threshold</label>
+    <select id="threshold" name="threshold">{% for value in (0.1, 0.25, 0.4, 0.6) %}<option value="{{ value }}"{% if value == 0.25 %} selected{% endif %}>{{ value }}</option>{% endfor %}</select>
+    <button type="submit">Run detection</button>
+  </form>
+</section>
+<section><h2>Or try an example</h2><div class="example-grid">{% for example in examples %}<form action="{{ url_for('detect') }}" method="post"><input type="hidden" name="example" value="{{ example.filename }}"><input type="hidden" name="threshold" value="0.25"><button class="example-card" type="submit"><img src="{{ url_for('docs_asset', filename=example.filename) }}" alt="{{ example.name }}"><span>{{ example.name }}</span></button></form>{% endfor %}</div></section>
+{% endblock %}
+

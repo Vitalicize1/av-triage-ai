@@ -1,0 +1,27 @@
+{
+  "overall": {
+    "recall": 0.3260495948931991,
+    "matched": 1328,
+    "total": 4073,
+    "precision": 0.5711827956989247
+  },
+  "fully_visible": {
+    "recall": 0.5095291479820628,
+    "matched": 909,
+    "total": 1784
+  },
+  "night": {
+    "recall": 0.2486659551760939,
+    "matched": 233,
+    "total": 937
+  },
+  "cyclist": {
+    "recall": 0.036585365853658534,
+    "matched": 3,
+    "total": 82
+  },
+  "charts": {
+    "class": "recall_by_class.png",
+    "distance": "recall_by_distance.png"
+  }
+}

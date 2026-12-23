@@ -19,6 +19,8 @@ GT_CSV = ROOT / "outputs/gt_boxes.csv"
 GT_STATS = ROOT / "outputs/gt_stats.json"
 OUTPUT_DIR = ROOT / "outputs"
 DOCS_DIR = ROOT / "docs"
+RESULTS_JSON = DOCS_DIR / "results.json"
+TRIAGE_CASES_JSON = DOCS_DIR / "triage_cases.json"
 MATCHES_CSV = OUTPUT_DIR / "matches.csv"
 FALSE_POSITIVES_CSV = OUTPUT_DIR / "false_positives.csv"
 WORST_DIR = OUTPUT_DIR / "worst_misses"
@@ -232,6 +234,48 @@ def write_results_doc(report: str, worst_rows: pd.DataFrame) -> None:
     DOCS_DIR.joinpath("RESULTS.md").write_text("\n".join(lines) + "\n")
 
 
+def metric(group: pd.DataFrame) -> dict:
+    matched = int(group["matched"].sum())
+    total = len(group)
+    return {"recall": matched / total if total else 0.0, "matched": matched, "total": total}
+
+
+def write_results_json(matches: pd.DataFrame, precision: float) -> None:
+    results = {
+        "overall": {**metric(matches), "precision": precision},
+        "fully_visible": metric(matches[(matches["visibility"] == "v80-100") & (matches["in_frame_ratio"] >= 0.7)]),
+        "night": metric(matches[matches["is_night"]]),
+        "cyclist": metric(matches[matches["gt_class"] == "bicycle"]),
+        "charts": {
+            "class": "recall_by_class.png",
+            "distance": "recall_by_distance.png",
+        },
+    }
+    DOCS_DIR.mkdir(parents=True, exist_ok=True)
+    RESULTS_JSON.write_text(json.dumps(results, indent=2) + "\n")
+
+
+def write_triage_cases(worst_rows: pd.DataFrame) -> None:
+    cases = []
+    for index, row in worst_rows.head(5).iterrows():
+        cases.append(
+            {
+                "id": f"{index + 1:03d}",
+                "image": f"worst_miss_{index + 1:02d}.jpg",
+                "source_image": row["image"],
+                "scene": row["scene"],
+                "gt_class": row["gt_class"],
+                "distance_m": float(row["distance_m"]),
+                "visibility": row["visibility"],
+                "best_iou": float(row["best_iou"]),
+                "in_frame_ratio": float(row["in_frame_ratio"]),
+                "is_night": bool(row["is_night"]),
+                "is_rain": bool(row["is_rain"]),
+            }
+        )
+    TRIAGE_CASES_JSON.write_text(json.dumps(cases, indent=2) + "\n")
+
+
 def evaluate(model_path: Path = ROOT / "yolov8n.pt") -> None:
     from ultralytics import YOLO
     import torch
@@ -285,6 +329,10 @@ def evaluate(model_path: Path = ROOT / "yolov8n.pt") -> None:
     save_charts(matches)
     worst_rows = draw_worst_misses(matches, predictions_by_image)
     write_results_doc(report, worst_rows)
+    matched = int(matches["matched"].sum())
+    total_predictions = matched + len(false_positives)
+    write_results_json(matches, matched / total_predictions if total_predictions else 0.0)
+    write_triage_cases(worst_rows)
     print(f"\nWrote {len(matches)} GT rows to {MATCHES_CSV}")
     print(f"Wrote {len(false_positives)} unmatched predictions to {FALSE_POSITIVES_CSV}")
     print(f"Wrote results and charts to {DOCS_DIR}")

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Detection result · av-triage-ai{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Try it</p><h1>Detection result</h1></div><a class="button secondary" href="{{ url_for('home') }}">Try another image</a></div>
+<section class="result-grid"><div class="image-panel"><img src="{{ image_url }}" alt="Annotated detection result"></div><div class="panel"><p class="muted">Threshold: {{ threshold }}</p>{% if detections %}<div class="table-wrap"><table><thead><tr><th>Class</th><th>Confidence</th><th>Status</th></tr></thead><tbody>{% for detection in detections %}<tr><td>{{ detection['class'] }}</td><td>{{ '%.3f'|format(detection.confidence) }}</td><td>{% if detection.needs_review %}<span class="badge review">needs review</span>{% else %}<span class="badge ok">ready</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p>No objects met this threshold.</p>{% endif %}</div></section>
+{% endblock %}
+

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Triage {{ case.id }} · av-triage-ai{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('triage') }}">← Back to triage</a><div class="page-heading"><div><p class="eyebrow">Case #{{ case.id }}</p><h1>{{ case.gt_class|title }} in {{ case.scene }}</h1></div><span class="badge {% if verdict == 'Real failure' %}danger{% else %}review{% endif %}">{{ verdict }}</span></div>
+<section class="detail-grid"><div class="image-panel"><img src="{{ url_for('docs_asset', filename=case.image) }}" alt="Triage evidence"></div><div class="panel stats"><div><span>Distance</span><strong>{{ '%.3f'|format(case.distance_m) }} m</strong></div><div><span>Visibility</span><strong>{{ case.visibility }}</strong></div><div><span>Best IoU</span><strong>{{ '%.3f'|format(case.best_iou) }}</strong></div><div><span>In-frame ratio</span><strong>{{ '%.3f'|format(case.in_frame_ratio) }}</strong></div></div></section>
+<section class="ticket panel"><p class="eyebrow">Draft bug ticket</p><h2>{{ ticket.title }}</h2><dl><dt>Severity</dt><dd>{{ ticket.severity }}</dd><dt>Expected</dt><dd>{{ ticket.expected }}</dd><dt>Actual</dt><dd>{{ ticket.actual }}</dd><dt>Conditions</dt><dd>{{ ticket.conditions }}</dd><dt>Suspected cause</dt><dd>{{ ticket.cause }}</dd></dl>{% if label_note %}<p class="note">{{ label_note }}</p>{% endif %}</section>
+{% endblock %}
+

@@ -6,6 +6,18 @@ The goal of `av-triage-ai` is to find where an object detector fails on self-dri
 
 The project uses Python 3.11 in the local `venv/` environment. Activate it with `source venv/bin/activate`, install dependencies with `pip install -r requirements.txt`, and run the demo with `python src/detect_demo.py`.
 
+## Run the demo
+
+```bash
+source venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
+
+Then open [http://127.0.0.1:5000](http://127.0.0.1:5000). The Flask app loads YOLOv8n once at startup and provides the Try it detector, evaluation results, triage queue, and JSON API.
+
+The JSON API can be tried at `GET /api/detect?example=worst_miss_01.jpg&threshold=0.25`.
+
 ## Batch triage workflow
 
 ```bash

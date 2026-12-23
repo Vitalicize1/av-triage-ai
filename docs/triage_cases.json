@@ -1,0 +1,67 @@
+[
+  {
+    "id": "001",
+    "image": "worst_miss_01.jpg",
+    "source_image": "samples/CAM_FRONT/n008-2018-08-28-16-43-51-0400__CAM_FRONT__1535489310362404.jpg",
+    "scene": "scene-0553",
+    "gt_class": "person",
+    "distance_m": 6.413,
+    "visibility": "v80-100",
+    "best_iou": 0.6048091878688435,
+    "in_frame_ratio": 1.0,
+    "is_night": false,
+    "is_rain": false
+  },
+  {
+    "id": "002",
+    "image": "worst_miss_02.jpg",
+    "source_image": "samples/CAM_FRONT/n008-2018-08-28-16-43-51-0400__CAM_FRONT__1535489309862404.jpg",
+    "scene": "scene-0553",
+    "gt_class": "person",
+    "distance_m": 6.543,
+    "visibility": "v80-100",
+    "best_iou": 0.4475073621221154,
+    "in_frame_ratio": 1.0,
+    "is_night": false,
+    "is_rain": false
+  },
+  {
+    "id": "003",
+    "image": "worst_miss_03.jpg",
+    "source_image": "samples/CAM_FRONT/n008-2018-08-28-16-43-51-0400__CAM_FRONT__1535489312362404.jpg",
+    "scene": "scene-0553",
+    "gt_class": "person",
+    "distance_m": 6.601,
+    "visibility": "v80-100",
+    "best_iou": 0.717902436005576,
+    "in_frame_ratio": 1.0,
+    "is_night": false,
+    "is_rain": false
+  },
+  {
+    "id": "004",
+    "image": "worst_miss_04.jpg",
+    "source_image": "samples/CAM_FRONT/n008-2018-08-28-16-43-51-0400__CAM_FRONT__1535489312862404.jpg",
+    "scene": "scene-0553",
+    "gt_class": "person",
+    "distance_m": 6.624,
+    "visibility": "v80-100",
+    "best_iou": 0.6186196690127883,
+    "in_frame_ratio": 1.0,
+    "is_night": false,
+    "is_rain": false
+  },
+  {
+    "id": "005",
+    "image": "worst_miss_05.jpg",
+    "source_image": "samples/CAM_FRONT/n008-2018-08-28-16-43-51-0400__CAM_FRONT__1535489304912404.jpg",
+    "scene": "scene-0553",
+    "gt_class": "person",
+    "distance_m": 6.663,
+    "visibility": "v80-100",
+    "best_iou": 0.4455356250380322,
+    "in_frame_ratio": 1.0,
+    "is_night": false,
+    "is_rain": false
+  }
+]

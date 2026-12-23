@@ -8,4 +8,6 @@ outputs/
 .python/
 .uv-cache/
 __pycache__/
+static/uploads/
+static/generated/
 

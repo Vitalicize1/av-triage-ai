@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Triage · av-triage-ai{% endblock %}
+{% block content %}
+<p class="eyebrow">Failure review queue</p><h1>Worst misses</h1><p class="lede">These are the closest fully visible, mostly in-frame misses from the evaluation.</p>
+<div class="triage-grid">{% for case in cases %}<a class="case-card" href="{{ url_for('triage_detail', case_id=case.id) }}"><img src="{{ url_for('docs_asset', filename=case.image) }}" alt="Triage case {{ case.id }}"><div><span class="case-id">#{{ case.id }}</span><h2>{{ case.gt_class|title }} · {{ case.distance_m|round(1) }} m</h2><p>{{ case.scene }} · IoU {{ '%.3f'|format(case.best_iou) }}</p><span class="badge {% if case.verdict == 'Real failure' %}danger{% else %}review{% endif %}">{{ case.verdict }}</span></div></a>{% else %}<p>No triage cases found. Run evaluate.py first.</p>{% endfor %}</div>
+{% endblock %}
+

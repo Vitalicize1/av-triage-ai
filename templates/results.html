@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Results · av-triage-ai{% endblock %}
+{% block content %}
+<p class="eyebrow">Evaluation snapshot</p><h1>How the detector performs</h1><p class="lede">These metrics are generated from the committed nuScenes mini evaluation artifacts.</p>
+<section class="metric-grid">{% for key, label in [('overall','Overall recall'),('fully_visible','Fully visible recall'),('night','Night recall'),('cyclist','Cyclist recall')] %}<div class="metric-card"><span>{{ label }}</span><strong>{{ '%.1f'|format(results.get(key, {}).get('recall', 0) * 100) }}%</strong><small>{{ results.get(key, {}).get('matched', 0) }}/{{ results.get(key, {}).get('total', 0) }}</small></div>{% endfor %}</section>
+<section class="chart-grid"><figure><img src="{{ url_for('docs_asset', filename='recall_by_class.png') }}" alt="Recall by class"><figcaption>Class recall shows which object types YOLO misses most often.</figcaption></figure><figure><img src="{{ url_for('docs_asset', filename='recall_by_distance.png') }}" alt="Recall by distance"><figcaption>Recall falls as objects get farther away and occupy fewer pixels.</figcaption></figure></section>
+{% endblock %}
+
