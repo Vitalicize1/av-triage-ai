@@ -34,3 +34,15 @@ pytest -q
 
 `nuscenes_explore.py` reports the scene/sample counts and marks descriptions containing night or rain conditions. `nuscenes_gt.py` projects eligible CAM_FRONT 3D annotations into 2D boxes, writes `outputs/gt_boxes.csv`, and saves five labeled previews in `outputs/gt_preview/`; all dataset and generated output files remain ignored by Git.
 
+## Evaluation
+
+After generating `outputs/gt_boxes.csv`, compare YOLOv8n with the nuScenes labels:
+
+```bash
+python src/nuscenes_gt.py --min-box-area 0
+python src/evaluate.py
+pytest -q tests/test_evaluate.py tests/test_nuscenes_gt.py
+```
+
+The evaluator uses confidence 0.25, matches same-class boxes at IoU 0.5, writes `outputs/matches.csv` and `outputs/false_positives.csv`, prints recall/precision breakdowns, saves recall charts, and writes the 10 closest fully visible misses to `outputs/worst_misses/`.
+

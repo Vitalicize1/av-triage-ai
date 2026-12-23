@@ -1,6 +1,7 @@
 """Project nuScenes CAM_FRONT 3D ground-truth boxes into 2D image boxes."""
 
 from pathlib import Path
+import argparse
 
 import cv2
 import numpy as np
@@ -59,8 +60,7 @@ def map_category(category: str) -> str | None:
 
 def project_box(box, intrinsic: np.ndarray, width: int, height: int):
     corners = box.corners()
-    in_front = corners[2, :] > 0
-    if not np.any(in_front):
+    if not np.all(corners[2, :] > 0.1):
         return None
     projected = view_points(corners, intrinsic, normalize=True)[:2, :].T
     x1, y1 = projected.min(axis=0)
@@ -74,12 +74,14 @@ def project_box(box, intrinsic: np.ndarray, width: int, height: int):
     return x1, y1, x2, y2
 
 
-def main() -> None:
+def main(min_box_area: float = 0.0) -> None:
     nusc = NuScenes(version=VERSION, dataroot=str(DATAROOT), verbose=False)
     OUTPUT_CSV.parent.mkdir(parents=True, exist_ok=True)
     PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
     rows = []
     preview_candidates = []
+    depth_skipped = 0
+    area_filtered = 0
 
     for sample in nusc.sample:
         cam_token = sample["data"]["CAM_FRONT"]
@@ -103,8 +105,13 @@ def main() -> None:
                 continue
             coords = project_box(box, intrinsic, width, height)
             if coords is None:
+                depth_skipped += 1
                 continue
             x1, y1, x2, y2 = coords
+            box_area = (x2 - x1) * (y2 - y1)
+            if box_area < min_box_area:
+                area_filtered += 1
+                continue
             distance_m = float(np.linalg.norm(box.center))
             if distance_m <= 0:
                 continue
@@ -121,7 +128,7 @@ def main() -> None:
                     "y1": round(y1, 2),
                     "x2": round(x2, 2),
                     "y2": round(y2, 2),
-                    "box_area": round((x2 - x1) * (y2 - y1), 2),
+                    "box_area": round(box_area, 2),
                     "distance_m": round(distance_m, 3),
                     "visibility": visibility,
                 }
@@ -152,9 +159,18 @@ def main() -> None:
 
     pd.DataFrame(rows, columns=CSV_COLUMNS).to_csv(OUTPUT_CSV, index=False)
     print(f"Wrote {len(rows)} ground-truth boxes to {OUTPUT_CSV}")
+    print(f"Skipped {depth_skipped} boxes with a corner at or behind camera depth z <= 0.1")
+    print(f"Dropped {area_filtered} rows below min_box_area={min_box_area}")
     print(f"Saved {len(selected)} previews to {PREVIEW_DIR}")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--min-box-area",
+        type=float,
+        default=0.0,
+        help="Drop projected boxes smaller than this many pixels (default: 0)",
+    )
+    main(parser.parse_args().min_box_area)
 
