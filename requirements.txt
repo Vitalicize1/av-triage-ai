@@ -1,0 +1,7 @@
+ultralytics
+opencv-python
+pandas
+matplotlib
+nuscenes-devkit
+pytest
+

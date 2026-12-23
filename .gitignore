@@ -1,0 +1,9 @@
+venv/
+data/
+*.pt
+.env
+.tools/
+.python/
+.uv-cache/
+__pycache__/
+
