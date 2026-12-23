@@ -18,6 +18,20 @@ Then open [http://127.0.0.1:5000](http://127.0.0.1:5000). The Flask app loads YO
 
 The JSON API can be tried at `GET /api/detect?example=london_bus.jpg&threshold=0.25`.
 
+## LLM ticket drafting
+
+Install [Ollama](https://ollama.com/download/mac), launch it, and pull the free local model:
+
+```bash
+ollama pull llama3.2:3b
+```
+
+The project defaults to `llama3.2:3b`; set `OLLAMA_MODEL` to use another local model. Run the ticket evaluator with `python src/eval_llm.py`. It prepares 20 varied misses in `docs/llm_cases.json`, stores editable review labels in `docs/llm_labels.json`, compares `ticket_v1.txt` and `ticket_v2.txt`, and caches the latest drafts in `docs/llm_tickets.json` so the Flask triage pages work without Ollama running.
+
+The prompt is the instruction and small set of facts sent to the model. We score the model against human-reviewed labels to measure whether its classifications are reliable instead of trusting fluent-sounding text. Version 2 adds definitions for each suspected cause, making the categories less ambiguous than version 1.
+
+Review the generated labels before treating the scores as ground truth; the comparison is documented in [docs/llm_eval.md](docs/llm_eval.md).
+
 ## Batch triage workflow
 
 ```bash
@@ -62,6 +76,7 @@ The evaluator uses confidence 0.25, matches same-class boxes at IoU 0.5, reports
 
 The published evaluation report is in [docs/RESULTS.md](docs/RESULTS.md).
 The first hand-written ticket is [docs/tickets/001-night-close-dark-car.md](docs/tickets/001-night-close-dark-car.md), based on the close night-scene car evidence.
+The LLM ticket evaluation is [docs/llm_eval.md](docs/llm_eval.md), with review cases in [docs/llm_cases.json](docs/llm_cases.json).
 
 ![Recall by class](docs/recall_by_class.png)
 

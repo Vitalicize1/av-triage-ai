@@ -1,0 +1,82 @@
+{
+  "001": {
+    "verdict": "Real failure",
+    "suspected_cause": "low_light"
+  },
+  "002": {
+    "verdict": "Real failure",
+    "suspected_cause": "low_light"
+  },
+  "003": {
+    "verdict": "Real failure",
+    "suspected_cause": "low_light"
+  },
+  "004": {
+    "verdict": "Real failure",
+    "suspected_cause": "class_confusion"
+  },
+  "005": {
+    "verdict": "Real failure",
+    "suspected_cause": "class_confusion"
+  },
+  "006": {
+    "verdict": "Real failure",
+    "suspected_cause": "class_confusion"
+  },
+  "007": {
+    "verdict": "Real failure",
+    "suspected_cause": "distance_small_object"
+  },
+  "008": {
+    "verdict": "Real failure",
+    "suspected_cause": "distance_small_object"
+  },
+  "009": {
+    "verdict": "Real failure",
+    "suspected_cause": "distance_small_object"
+  },
+  "010": {
+    "verdict": "Real failure",
+    "suspected_cause": "distance_small_object"
+  },
+  "011": {
+    "verdict": "Real failure",
+    "suspected_cause": "distance_small_object"
+  },
+  "012": {
+    "verdict": "Real failure",
+    "suspected_cause": "distance_small_object"
+  },
+  "013": {
+    "verdict": "Eval artifact",
+    "suspected_cause": "truncation"
+  },
+  "014": {
+    "verdict": "Eval artifact",
+    "suspected_cause": "truncation"
+  },
+  "015": {
+    "verdict": "Eval artifact",
+    "suspected_cause": "truncation"
+  },
+  "016": {
+    "verdict": "Eval artifact",
+    "suspected_cause": "truncation"
+  },
+  "017": {
+    "verdict": "Real failure",
+    "suspected_cause": "low_light"
+  },
+  "018": {
+    "verdict": "Real failure",
+    "suspected_cause": "low_light"
+  },
+  "019": {
+    "verdict": "Real failure",
+    "suspected_cause": "distance_small_object"
+  },
+  "020": {
+    "verdict": "Real failure",
+    "suspected_cause": "distance_small_object"
+  }
+}

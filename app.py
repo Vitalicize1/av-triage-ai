@@ -120,6 +120,11 @@ def load_labels() -> dict:
     return json.loads(path.read_text()) if path.exists() else {}
 
 
+def load_llm_tickets() -> dict:
+    path = DOCS_DIR / "llm_tickets.json"
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
 def ticket_draft(case: dict, verdict: str) -> dict:
     return {
         "title": f"YOLOv8n miss: {case['gt_class']} in {case['scene']}",
@@ -131,7 +136,7 @@ def ticket_draft(case: dict, verdict: str) -> dict:
             f"{'rain' if case['is_rain'] else 'dry'}, "
             f"{case['distance_m']:.3f} m, visibility {case['visibility']}"
         ),
-        "cause": "TODO: an LLM should draft the suspected root cause from this evidence.",
+        "cause": "No cached LLM draft is available yet.",
     }
 
 
@@ -191,11 +196,22 @@ def triage_detail(case_id):
         return "Triage case not found", 404
     label = load_labels().get(case_id, {})
     verdict = label.get("verdict", "Eval artifact")
+    ticket = ticket_draft(case, verdict)
+    llm_ticket = load_llm_tickets().get(case_id, {})
+    if llm_ticket and llm_ticket.get("status") != "failed":
+        ticket = {
+            "title": llm_ticket.get("title", ticket["title"]),
+            "severity": llm_ticket.get("severity", ticket["severity"]),
+            "expected": f"Detect the {case['gt_class']} with a 2D box at IoU >= 0.5.",
+            "actual": f"Best IoU was {case['best_iou']:.3f} at {case['distance_m']:.3f} m.",
+            "conditions": f"{'night' if case['is_night'] else 'day'}, {'rain' if case['is_rain'] else 'dry'}, {case['distance_m']:.3f} m, visibility {case['visibility']}",
+            "cause": f"{llm_ticket.get('suspected_cause', 'other')}: {llm_ticket.get('explanation', '')}",
+        }
     return render_template(
         "triage_detail.html",
         case=case,
         verdict=verdict,
-        ticket=ticket_draft(case, verdict),
+        ticket=ticket,
         label_note=label.get("note", ""),
     )
 

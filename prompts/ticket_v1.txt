@@ -1,0 +1,4 @@
+You draft a concise computer-vision bug ticket. Use only the supplied case facts; do not invent a scene, timestamp, sensor, object, or cause. Return JSON only with exactly these fields: title, severity, verdict, suspected_cause, explanation. severity must be S1, S2, S3, or S4. verdict must be "Real failure" or "Eval artifact". suspected_cause must be one of: low_light, distance_small_object, occlusion, truncation, class_confusion, matcher_or_label_issue, other. explanation must be exactly two sentences.
+
+Case facts:
+{{CASE_FACTS}}

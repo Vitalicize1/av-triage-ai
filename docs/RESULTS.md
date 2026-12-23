@@ -47,6 +47,10 @@ GT boxes dropped by min_box_area: 0
 
 Optimal per-class IoU matching changed overall recall from 0.326 under the previous greedy matcher to 0.327 (+0.001).
 
+## LLM ticket drafting
+
+Twenty varied miss cases and editable rule-based seed labels are in `docs/llm_cases.json` and `docs/llm_labels.json`. The v1/v2 comparison, including the current unavailable-Ollama run, is in [docs/llm_eval.md](llm_eval.md); install Ollama and run `python src/eval_llm.py` to replace the failed-call cache with model results.
+
 ## Five closest fully visible, in-frame misses
 
 - `worst_miss_01.jpg`: image `samples/CAM_FRONT/n015-2018-11-21-19-38-26+0800__CAM_FRONT__1542800989912460.jpg`, scene `scene-1100`, class `car`, distance `26.594 m`, visibility `v80-100`, best IoU `0.000`.
