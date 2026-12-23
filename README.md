@@ -46,3 +46,11 @@ pytest -q tests/test_evaluate.py tests/test_nuscenes_gt.py
 
 The evaluator uses confidence 0.25, matches same-class boxes at IoU 0.5, writes `outputs/matches.csv` and `outputs/false_positives.csv`, prints recall/precision breakdowns, saves recall charts, and writes the 10 closest fully visible misses to `outputs/worst_misses/`.
 
+## Results
+
+The published evaluation report is in [docs/RESULTS.md](docs/RESULTS.md).
+
+![Recall by class](docs/recall_by_class.png)
+
+![Recall by distance](docs/recall_by_distance.png)
+

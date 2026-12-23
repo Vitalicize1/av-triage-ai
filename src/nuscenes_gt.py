@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import argparse
+import json
 
 import cv2
 import numpy as np
@@ -13,6 +14,7 @@ from nuscenes.utils.geometry_utils import BoxVisibility, view_points
 VERSION = "v1.0-mini"
 DATAROOT = Path("data/nuscenes")
 OUTPUT_CSV = Path("outputs/gt_boxes.csv")
+GT_STATS = Path("outputs/gt_stats.json")
 PREVIEW_DIR = Path("outputs/gt_preview")
 IMAGE_WIDTH = 1600
 IMAGE_HEIGHT = 900
@@ -158,6 +160,12 @@ def main(min_box_area: float = 0.0) -> None:
         cv2.imwrite(str(output_path), image)
 
     pd.DataFrame(rows, columns=CSV_COLUMNS).to_csv(OUTPUT_CSV, index=False)
+    GT_STATS.write_text(json.dumps({
+        "rows": len(rows),
+        "depth_skipped": depth_skipped,
+        "area_filtered": area_filtered,
+        "min_box_area": min_box_area,
+    }, indent=2) + "\n")
     print(f"Wrote {len(rows)} ground-truth boxes to {OUTPUT_CSV}")
     print(f"Skipped {depth_skipped} boxes with a corner at or behind camera depth z <= 0.1")
     print(f"Dropped {area_filtered} rows below min_box_area={min_box_area}")

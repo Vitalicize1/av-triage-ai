@@ -2,7 +2,7 @@
 
 from pathlib import Path
 import argparse
-import os
+import json
 
 import cv2
 import matplotlib
@@ -16,11 +16,14 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 DATAROOT = ROOT / "data/nuscenes"
 GT_CSV = ROOT / "outputs/gt_boxes.csv"
+GT_STATS = ROOT / "outputs/gt_stats.json"
 OUTPUT_DIR = ROOT / "outputs"
+DOCS_DIR = ROOT / "docs"
 MATCHES_CSV = OUTPUT_DIR / "matches.csv"
 FALSE_POSITIVES_CSV = OUTPUT_DIR / "false_positives.csv"
 WORST_DIR = OUTPUT_DIR / "worst_misses"
 CLASSES = {"car", "person", "bicycle", "motorcycle", "bus", "truck"}
+VEHICLE_CLASSES = {"car", "truck", "bus"}
 GT_COLUMNS = [
     "image", "scene", "is_night", "is_rain", "gt_class", "x1", "y1", "x2", "y2",
     "box_area", "distance_m", "visibility",
@@ -54,14 +57,15 @@ def match_predictions(gt_boxes, predictions, threshold: float = 0.5):
             for gt_index, gt in enumerate(gt_boxes)
             if gt_index not in used_gt and gt["class_name"] == prediction["class_name"]
         ]
-        best = max(candidates, default=(0.0, None))
-        if best[1] is not None:
-            best_iou, gt_index = best
-            matches[gt_index]["best_iou"] = best_iou
-            if best_iou >= threshold:
-                used_gt.add(gt_index)
-                matches[gt_index].update(matched=True, pred_confidence=prediction["confidence"])
-                continue
+        best_iou, gt_index = max(candidates, default=(0.0, None))
+        if gt_index is not None and best_iou >= threshold:
+            used_gt.add(gt_index)
+            matches[gt_index].update(
+                matched=True,
+                best_iou=best_iou,
+                pred_confidence=prediction["confidence"],
+            )
+            continue
         unmatched_predictions.append(prediction)
 
     for gt_index, gt in enumerate(gt_boxes):
@@ -94,12 +98,43 @@ def load_predictions(model, image_path: Path):
     return predictions
 
 
-def draw_worst_misses(gt_df: pd.DataFrame, predictions_by_image: dict, image_rows: dict) -> None:
+def class_agnostic_stats(matches: pd.DataFrame, predictions_by_image: dict) -> tuple[int, int, int, int]:
+    vehicle_gt = matches[matches["gt_class"].isin(VEHICLE_CLASSES)]
+    agnostic_matched = 0
+    wrong_label = 0
+    for row in matches.itertuples():
+        predictions = predictions_by_image.get(row.image, [])
+        same_class = any(
+            prediction["class_name"] == row.gt_class
+            and iou((row.x1, row.y1, row.x2, row.y2), prediction["box"]) >= 0.5
+            for prediction in predictions
+        )
+        different_class = any(
+            prediction["class_name"] != row.gt_class
+            and iou((row.x1, row.y1, row.x2, row.y2), prediction["box"]) >= 0.5
+            for prediction in predictions
+        )
+        if row.gt_class in VEHICLE_CLASSES and any(
+            prediction["class_name"] in VEHICLE_CLASSES
+            and iou((row.x1, row.y1, row.x2, row.y2), prediction["box"]) >= 0.5
+            for prediction in predictions
+        ):
+            agnostic_matched += 1
+        if not same_class and different_class:
+            wrong_label += 1
+    return len(vehicle_gt), agnostic_matched, int(vehicle_gt["matched"].sum()), wrong_label
+
+
+def draw_worst_misses(gt_df: pd.DataFrame, predictions_by_image: dict, limit: int = 10) -> pd.DataFrame:
+    """Reload only the selected miss images and draw GT red / predictions green."""
     WORST_DIR.mkdir(parents=True, exist_ok=True)
+    DOCS_DIR.mkdir(parents=True, exist_ok=True)
     missed = gt_df[(~gt_df["matched"]) & (gt_df["visibility"] == "v80-100")]
-    missed = missed.sort_values("distance_m").head(10)
-    for index, row in missed.reset_index(drop=True).iterrows():
-        image = image_rows[row["image"]].copy()
+    selected = missed.sort_values("distance_m").head(limit).reset_index(drop=True)
+    for index, row in selected.iterrows():
+        image = cv2.imread(str(DATAROOT / row["image"]))
+        if image is None:
+            raise FileNotFoundError(DATAROOT / row["image"])
         for prediction in predictions_by_image.get(row["image"], []):
             x1, y1, x2, y2 = prediction["box"]
             cv2.rectangle(image, (round(x1), round(y1)), (round(x2), round(y2)), (0, 255, 0), 2)
@@ -110,35 +145,61 @@ def draw_worst_misses(gt_df: pd.DataFrame, predictions_by_image: dict, image_row
             (0, 0, 255),
             3,
         )
-        output = WORST_DIR / f"{index + 1:02d}_{Path(row['image']).name}_{row['gt_class']}.jpg"
-        cv2.imwrite(str(output), image)
+        output_name = f"worst_miss_{index + 1:02d}.jpg"
+        cv2.imwrite(str(WORST_DIR / output_name), image)
+        if index < 5:
+            cv2.imwrite(str(DOCS_DIR / output_name), image)
+    return selected
 
 
-def print_report(matches: pd.DataFrame, false_positives: pd.DataFrame) -> None:
+def recall_lines(grouped, label: str) -> list[str]:
+    lines = [f"Recall by {label}:"]
+    for key, group in grouped:
+        lines.append(f"  {key}: {group['matched'].mean():.3f} ({int(group['matched'].sum())}/{len(group)})")
+    return lines
+
+
+def build_report(
+    matches: pd.DataFrame,
+    false_positives: pd.DataFrame,
+    vehicle_stats: tuple[int, int, int, int],
+    gt_stats: dict,
+) -> str:
     total_gt = len(matches)
     matched = int(matches["matched"].sum())
     total_predictions = matched + len(false_positives)
-    print(f"Overall recall: {matched / total_gt:.3f} ({matched}/{total_gt})")
-    print(f"Overall precision: {matched / total_predictions:.3f} ({matched}/{total_predictions})")
-
-    def report_recall(grouped, label):
-        print(f"\nRecall by {label}:")
-        for key, group in grouped:
-            print(f"  {key}: {group['matched'].mean():.3f} ({int(group['matched'].sum())}/{len(group)})")
-
-    report_recall(matches.groupby("gt_class"), "class")
-    report_recall(matches.groupby("distance_bucket", observed=True), "distance bucket")
-    report_recall(matches.groupby(matches["is_night"].map({True: "night", False: "day"})), "night/day")
-    report_recall(matches.groupby(matches["is_rain"].map({True: "rain", False: "dry"})), "rain/dry")
-    report_recall(matches.groupby("visibility"), "visibility")
+    vehicle_total, vehicle_agnostic, vehicle_labeled, wrong_label = vehicle_stats
+    lines = [
+        f"Overall recall: {matched / total_gt:.3f} ({matched}/{total_gt})",
+        f"Overall precision: {matched / total_predictions:.3f} ({matched}/{total_predictions})",
+        "",
+        *recall_lines(matches.groupby("gt_class"), "class"),
+        "",
+        *recall_lines(matches.groupby("distance_bucket", observed=True), "distance bucket"),
+        "",
+        *recall_lines(matches.groupby(matches["is_night"].map({True: "night", False: "day"})), "night/day"),
+        "",
+        *recall_lines(matches.groupby(matches["is_rain"].map({True: "rain", False: "dry"})), "rain/dry"),
+        "",
+        *recall_lines(matches.groupby("visibility"), "visibility"),
+        "",
+        f"Vehicle recall (class-labeled, car/truck/bus): {vehicle_labeled / vehicle_total:.3f} ({vehicle_labeled}/{vehicle_total})",
+        f"Vehicle recall (class-agnostic): {vehicle_agnostic / vehicle_total:.3f} ({vehicle_agnostic}/{vehicle_total})",
+        f"GT boxes seen with a wrong class at IoU >= 0.5: {wrong_label}",
+        f"GT boxes dropped by depth check: {gt_stats.get('depth_skipped', 0)}",
+        f"GT boxes dropped by min_box_area: {gt_stats.get('area_filtered', 0)}",
+    ]
+    return "\n".join(lines)
 
 
 def save_charts(matches: pd.DataFrame) -> None:
+    DOCS_DIR.mkdir(parents=True, exist_ok=True)
     recall_class = matches.groupby("gt_class")["matched"].mean().sort_values()
     recall_class.plot.barh(title="Recall by class", xlim=(0, 1), color="#3b6ea5")
     plt.xlabel("Recall")
     plt.tight_layout()
     plt.savefig(OUTPUT_DIR / "recall_by_class.png", dpi=150)
+    plt.savefig(DOCS_DIR / "recall_by_class.png", dpi=150)
     plt.close()
 
     recall_distance = matches.groupby("distance_bucket", observed=True)["matched"].mean()
@@ -146,31 +207,34 @@ def save_charts(matches: pd.DataFrame) -> None:
     plt.ylabel("Recall")
     plt.tight_layout()
     plt.savefig(OUTPUT_DIR / "recall_by_distance.png", dpi=150)
+    plt.savefig(DOCS_DIR / "recall_by_distance.png", dpi=150)
     plt.close()
 
 
+def write_results_doc(report: str, worst_rows: pd.DataFrame) -> None:
+    lines = ["# Evaluation results", "", "```text", report, "```", "", "## Five closest fully visible misses", ""]
+    for index, row in worst_rows.head(5).iterrows():
+        lines.append(
+            f"- `worst_miss_{index + 1:02d}.jpg`: image `{row['image']}`, scene `{row['scene']}`, "
+            f"class `{row['gt_class']}`, distance `{row['distance_m']:.3f} m`, "
+            f"visibility `{row['visibility']}`, best IoU `{row['best_iou']:.3f}`."
+        )
+    DOCS_DIR.joinpath("RESULTS.md").write_text("\n".join(lines) + "\n")
+
+
 def evaluate(model_path: Path = ROOT / "yolov8n.pt") -> None:
-    # Keep the long mini-split evaluation stable on laptops with limited thread slots.
-    os.environ.setdefault("OMP_NUM_THREADS", "1")
-    os.environ.setdefault("MKL_NUM_THREADS", "1")
-    os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
     from ultralytics import YOLO
     import torch
 
     torch.set_num_threads(1)
     torch.set_num_interop_threads(1)
-
     gt_df = pd.read_csv(GT_CSV)
     model = YOLO(str(model_path))
     all_match_rows, false_positive_rows = [], []
-    predictions_by_image, image_rows = {}, {}
+    predictions_by_image = {}
 
     for image_name, image_gt in gt_df.groupby("image", sort=True):
         image_path = DATAROOT / image_name
-        image = cv2.imread(str(image_path))
-        if image is None:
-            raise FileNotFoundError(image_path)
-        image_rows[image_name] = image
         gt_boxes = [
             {"class_name": row.gt_class, "box": (row.x1, row.y1, row.x2, row.y2)}
             for row in image_gt.itertuples()
@@ -204,15 +268,19 @@ def evaluate(model_path: Path = ROOT / "yolov8n.pt") -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     matches[MATCH_COLUMNS].to_csv(MATCHES_CSV, index=False)
     false_positives.to_csv(FALSE_POSITIVES_CSV, index=False)
-    print_report(matches, false_positives)
+    vehicle_stats = class_agnostic_stats(matches, predictions_by_image)
+    gt_stats = json.loads(GT_STATS.read_text()) if GT_STATS.exists() else {}
+    report = build_report(matches, false_positives, vehicle_stats, gt_stats)
+    print(report)
     save_charts(matches)
-    draw_worst_misses(matches, predictions_by_image, image_rows)
-    print(f"Wrote {len(matches)} GT rows to {MATCHES_CSV}")
+    worst_rows = draw_worst_misses(matches, predictions_by_image)
+    write_results_doc(report, worst_rows)
+    print(f"\nWrote {len(matches)} GT rows to {MATCHES_CSV}")
     print(f"Wrote {len(false_positives)} unmatched predictions to {FALSE_POSITIVES_CSV}")
+    print(f"Wrote results and charts to {DOCS_DIR}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", type=Path, default=ROOT / "yolov8n.pt")
     evaluate(parser.parse_args().model)
-
