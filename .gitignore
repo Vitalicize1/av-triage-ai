@@ -1,5 +1,7 @@
 venv/
+.venv/
 data/
+outputs/
 *.pt
 .env
 .tools/
