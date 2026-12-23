@@ -39,6 +39,7 @@ CSV_COLUMNS = [
     "x2",
     "y2",
     "box_area",
+    "in_frame_ratio",
     "distance_m",
     "visibility",
 ]
@@ -62,18 +63,22 @@ def map_category(category: str) -> str | None:
 
 def project_box(box, intrinsic: np.ndarray, width: int, height: int):
     corners = box.corners()
-    if not np.all(corners[2, :] > 0.1):
-        return None
+    has_behind_corner = bool(np.any(corners[2, :] <= 0.1))
+    if has_behind_corner:
+        return None, 0.0, has_behind_corner
     projected = view_points(corners, intrinsic, normalize=True)[:2, :].T
-    x1, y1 = projected.min(axis=0)
-    x2, y2 = projected.max(axis=0)
-    x1 = max(0.0, min(float(width), x1))
-    y1 = max(0.0, min(float(height), y1))
-    x2 = max(0.0, min(float(width), x2))
-    y2 = max(0.0, min(float(height), y2))
+    unclipped_x1, unclipped_y1 = projected.min(axis=0)
+    unclipped_x2, unclipped_y2 = projected.max(axis=0)
+    unclipped_area = max(0.0, unclipped_x2 - unclipped_x1) * max(0.0, unclipped_y2 - unclipped_y1)
+    x1 = max(0.0, min(float(width), unclipped_x1))
+    y1 = max(0.0, min(float(height), unclipped_y1))
+    x2 = max(0.0, min(float(width), unclipped_x2))
+    y2 = max(0.0, min(float(height), unclipped_y2))
     if x2 <= x1 or y2 <= y1:
-        return None
-    return x1, y1, x2, y2
+        return None, 0.0, has_behind_corner
+    clipped_area = (x2 - x1) * (y2 - y1)
+    in_frame_ratio = clipped_area / unclipped_area if unclipped_area else 0.0
+    return (x1, y1, x2, y2), in_frame_ratio, has_behind_corner
 
 
 def main(min_box_area: float = 0.0) -> None:
@@ -83,6 +88,7 @@ def main(min_box_area: float = 0.0) -> None:
     rows = []
     preview_candidates = []
     depth_skipped = 0
+    behind_corner_count = 0
     area_filtered = 0
 
     for sample in nusc.sample:
@@ -105,9 +111,12 @@ def main(min_box_area: float = 0.0) -> None:
             gt_class = map_category(box.name)
             if gt_class is None:
                 continue
-            coords = project_box(box, intrinsic, width, height)
+            coords, in_frame_ratio, has_behind_corner = project_box(box, intrinsic, width, height)
+            if has_behind_corner:
+                behind_corner_count += 1
             if coords is None:
-                depth_skipped += 1
+                if has_behind_corner:
+                    depth_skipped += 1
                 continue
             x1, y1, x2, y2 = coords
             box_area = (x2 - x1) * (y2 - y1)
@@ -131,6 +140,7 @@ def main(min_box_area: float = 0.0) -> None:
                     "x2": round(x2, 2),
                     "y2": round(y2, 2),
                     "box_area": round(box_area, 2),
+                    "in_frame_ratio": round(in_frame_ratio, 6),
                     "distance_m": round(distance_m, 3),
                     "visibility": visibility,
                 }
@@ -162,11 +172,13 @@ def main(min_box_area: float = 0.0) -> None:
     pd.DataFrame(rows, columns=CSV_COLUMNS).to_csv(OUTPUT_CSV, index=False)
     GT_STATS.write_text(json.dumps({
         "rows": len(rows),
+        "behind_corner_count": behind_corner_count,
         "depth_skipped": depth_skipped,
         "area_filtered": area_filtered,
         "min_box_area": min_box_area,
     }, indent=2) + "\n")
     print(f"Wrote {len(rows)} ground-truth boxes to {OUTPUT_CSV}")
+    print(f"GT boxes with any corner behind z <= 0.1 before depth check: {behind_corner_count}")
     print(f"Skipped {depth_skipped} boxes with a corner at or behind camera depth z <= 0.1")
     print(f"Dropped {area_filtered} rows below min_box_area={min_box_area}")
     print(f"Saved {len(selected)} previews to {PREVIEW_DIR}")

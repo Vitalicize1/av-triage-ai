@@ -26,7 +26,7 @@ CLASSES = {"car", "person", "bicycle", "motorcycle", "bus", "truck"}
 VEHICLE_CLASSES = {"car", "truck", "bus"}
 GT_COLUMNS = [
     "image", "scene", "is_night", "is_rain", "gt_class", "x1", "y1", "x2", "y2",
-    "box_area", "distance_m", "visibility",
+    "box_area", "in_frame_ratio", "distance_m", "visibility",
 ]
 MATCH_COLUMNS = GT_COLUMNS + ["matched", "best_iou", "pred_confidence"]
 FP_COLUMNS = ["image", "pred_class", "confidence", "x1", "y1", "x2", "y2", "box_area"]
@@ -129,7 +129,11 @@ def draw_worst_misses(gt_df: pd.DataFrame, predictions_by_image: dict, limit: in
     """Reload only the selected miss images and draw GT red / predictions green."""
     WORST_DIR.mkdir(parents=True, exist_ok=True)
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
-    missed = gt_df[(~gt_df["matched"]) & (gt_df["visibility"] == "v80-100")]
+    missed = gt_df[
+        (~gt_df["matched"])
+        & (gt_df["visibility"] == "v80-100")
+        & (gt_df["in_frame_ratio"] >= 0.7)
+    ]
     selected = missed.sort_values("distance_m").head(limit).reset_index(drop=True)
     for index, row in selected.iterrows():
         image = cv2.imread(str(DATAROOT / row["image"]))
@@ -183,10 +187,16 @@ def build_report(
         "",
         *recall_lines(matches.groupby("visibility"), "visibility"),
         "",
+        *recall_lines(
+            matches.groupby(matches["in_frame_ratio"].ge(0.5).map({True: ">=0.5", False: "<0.5"})),
+            "in-frame ratio",
+        ),
+        "",
         f"Vehicle recall (class-labeled, car/truck/bus): {vehicle_labeled / vehicle_total:.3f} ({vehicle_labeled}/{vehicle_total})",
         f"Vehicle recall (class-agnostic): {vehicle_agnostic / vehicle_total:.3f} ({vehicle_agnostic}/{vehicle_total})",
         f"GT boxes seen with a wrong class at IoU >= 0.5: {wrong_label}",
         f"GT boxes dropped by depth check: {gt_stats.get('depth_skipped', 0)}",
+        f"GT boxes with any corner behind z <= 0.1 before depth check: {gt_stats.get('behind_corner_count', 0)}",
         f"GT boxes dropped by min_box_area: {gt_stats.get('area_filtered', 0)}",
     ]
     return "\n".join(lines)
@@ -212,7 +222,7 @@ def save_charts(matches: pd.DataFrame) -> None:
 
 
 def write_results_doc(report: str, worst_rows: pd.DataFrame) -> None:
-    lines = ["# Evaluation results", "", "```text", report, "```", "", "## Five closest fully visible misses", ""]
+    lines = ["# Evaluation results", "", "```text", report, "```", "", "## Five closest fully visible, in-frame misses", ""]
     for index, row in worst_rows.head(5).iterrows():
         lines.append(
             f"- `worst_miss_{index + 1:02d}.jpg`: image `{row['image']}`, scene `{row['scene']}`, "

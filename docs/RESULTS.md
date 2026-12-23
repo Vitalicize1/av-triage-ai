@@ -31,17 +31,22 @@ Recall by visibility:
   v60-80: 0.267 (129/483)
   v80-100: 0.496 (1010/2036)
 
+Recall by in-frame ratio:
+  <0.5: 0.271 (93/343)
+  >=0.5: 0.331 (1235/3730)
+
 Vehicle recall (class-labeled, car/truck/bus): 0.409 (1106/2703)
 Vehicle recall (class-agnostic): 0.469 (1267/2703)
 GT boxes seen with a wrong class at IoU >= 0.5: 99
 GT boxes dropped by depth check: 0
+GT boxes with any corner behind z <= 0.1 before depth check: 0
 GT boxes dropped by min_box_area: 0
 ```
 
-## Five closest fully visible misses
+## Five closest fully visible, in-frame misses
 
-- `worst_miss_01.jpg`: image `samples/CAM_FRONT/n015-2018-11-21-19-38-26+0800__CAM_FRONT__1542800989912460.jpg`, scene `scene-1100`, class `car`, distance `3.728 m`, visibility `v80-100`, best IoU `0.063`.
-- `worst_miss_02.jpg`: image `samples/CAM_FRONT/n015-2018-07-24-11-22-45+0800__CAM_FRONT__1532402929162460.jpg`, scene `scene-0061`, class `person`, distance `3.769 m`, visibility `v80-100`, best IoU `0.000`.
-- `worst_miss_03.jpg`: image `samples/CAM_FRONT/n015-2018-11-21-19-38-26+0800__CAM_FRONT__1542800987912460.jpg`, scene `scene-1100`, class `car`, distance `4.392 m`, visibility `v80-100`, best IoU `0.000`.
-- `worst_miss_04.jpg`: image `samples/CAM_FRONT/n015-2018-10-02-10-50-40+0800__CAM_FRONT__1538448762512460.jpg`, scene `scene-0796`, class `car`, distance `4.561 m`, visibility `v80-100`, best IoU `0.345`.
-- `worst_miss_05.jpg`: image `samples/CAM_FRONT/n008-2018-08-01-15-16-36-0400__CAM_FRONT__1533151607512404.jpg`, scene `scene-0103`, class `car`, distance `4.950 m`, visibility `v80-100`, best IoU `0.450`.
+- `worst_miss_01.jpg`: image `samples/CAM_FRONT/n008-2018-08-28-16-43-51-0400__CAM_FRONT__1535489310362404.jpg`, scene `scene-0553`, class `person`, distance `6.413 m`, visibility `v80-100`, best IoU `0.605`.
+- `worst_miss_02.jpg`: image `samples/CAM_FRONT/n008-2018-08-28-16-43-51-0400__CAM_FRONT__1535489309862404.jpg`, scene `scene-0553`, class `person`, distance `6.543 m`, visibility `v80-100`, best IoU `0.448`.
+- `worst_miss_03.jpg`: image `samples/CAM_FRONT/n008-2018-08-28-16-43-51-0400__CAM_FRONT__1535489312362404.jpg`, scene `scene-0553`, class `person`, distance `6.601 m`, visibility `v80-100`, best IoU `0.718`.
+- `worst_miss_04.jpg`: image `samples/CAM_FRONT/n008-2018-08-28-16-43-51-0400__CAM_FRONT__1535489312862404.jpg`, scene `scene-0553`, class `person`, distance `6.624 m`, visibility `v80-100`, best IoU `0.619`.
+- `worst_miss_05.jpg`: image `samples/CAM_FRONT/n008-2018-08-28-16-43-51-0400__CAM_FRONT__1535489304912404.jpg`, scene `scene-0553`, class `person`, distance `6.663 m`, visibility `v80-100`, best IoU `0.446`.

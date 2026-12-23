@@ -19,6 +19,7 @@ EXPECTED = [
     "x2",
     "y2",
     "box_area",
+    "in_frame_ratio",
     "distance_m",
     "visibility",
 ]
@@ -46,4 +47,8 @@ def test_boxes_are_inside_cam_front_image(df):
 
 def test_distances_are_positive(df):
     assert (df["distance_m"] > 0).all()
+
+
+def test_in_frame_ratio_is_bounded(df):
+    assert df["in_frame_ratio"].between(0, 1).all()
 

@@ -44,11 +44,12 @@ python src/evaluate.py
 pytest -q tests/test_evaluate.py tests/test_nuscenes_gt.py
 ```
 
-The evaluator uses confidence 0.25, matches same-class boxes at IoU 0.5, writes `outputs/matches.csv` and `outputs/false_positives.csv`, prints recall/precision breakdowns, saves recall charts, and writes the 10 closest fully visible misses to `outputs/worst_misses/`.
+The evaluator uses confidence 0.25, matches same-class boxes at IoU 0.5, reports both labeled and class-agnostic vehicle recall, writes `outputs/matches.csv` and `outputs/false_positives.csv`, saves recall charts, and writes the 10 closest fully visible and mostly in-frame misses to `outputs/worst_misses/`.
 
 ## Results
 
 The published evaluation report is in [docs/RESULTS.md](docs/RESULTS.md).
+The first hand-written ticket is [docs/tickets/001-night-close-dark-car.md](docs/tickets/001-night-close-dark-car.md), based on the close night-scene car evidence.
 
 ![Recall by class](docs/recall_by_class.png)
 
