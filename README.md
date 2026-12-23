@@ -18,3 +18,19 @@ pytest -q
 
 The batch workflow downloads a small, openly licensed sample set, records each source in `data/samples/SOURCES.md`, writes one detection per row to `outputs/detections.csv`, saves annotated images, and flags low-confidence detections as failure candidates.
 
+## Data: nuScenes v1.0-mini
+
+nuScenes is a large-scale autonomous-driving dataset with synchronized camera, lidar, radar, calibration, pose, and annotated 3D object data. For this project, download the **nuScenes v1.0-mini** archive from the [nuScenes download page](https://www.nuscenes.org/download) after registering and accepting the non-commercial Terms of Use, then place `v1.0-mini.tgz` in `~/Downloads`.
+
+Extract and explore the mini split with:
+
+```bash
+mkdir -p data/nuscenes
+tar -xzf ~/Downloads/v1.0-mini.tgz -C data/nuscenes
+python src/nuscenes_explore.py
+python src/nuscenes_gt.py
+pytest -q
+```
+
+`nuscenes_explore.py` reports the scene/sample counts and marks descriptions containing night or rain conditions. `nuscenes_gt.py` projects eligible CAM_FRONT 3D annotations into 2D boxes, writes `outputs/gt_boxes.csv`, and saves five labeled previews in `outputs/gt_preview/`; all dataset and generated output files remain ignored by Git.
+
